@@ -38,6 +38,21 @@ class TestUserInterface(object):
         ser2 = ser + ser
         assert all(ser2.values == 2 * data)
 
+    def test_interpolate(self):
+        frame = pd.DataFrame(
+            {
+                "length": pd.Series([1, None, 4], dtype="pint[m][Int64]"),
+                "time": pd.Series([0, np.nan, 2], dtype="pint[s][float64]"),
+            }
+        )
+        expected = pd.DataFrame(
+            {
+                "length": pd.Series([1, 2.5, 4], dtype="pint[m][Float64]"),
+                "time": pd.Series([0, 1, 2], dtype="pint[s][float64]"),
+            }
+        )
+        pd.testing.assert_frame_equal(frame.interpolate(), expected)
+
     def test_initialisation(self, data):
         # fails with plain array
         # works with PintArray

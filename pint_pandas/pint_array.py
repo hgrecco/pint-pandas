@@ -690,6 +690,12 @@ class PintArray(ExtensionArray, ExtensionScalarOpsMixin):
 
         return PintArray(result, dtype=self.dtype)
 
+    def interpolate(self, *, axis, **kwargs):
+        """Interpolate the magnitudes while preserving their units."""
+        # A DataFrame passes its block axis, but the magnitudes are always 1D.
+        result = self._data.interpolate(axis=0, **kwargs)
+        return type(self)(result, dtype=PintType(self.units, subdtype=result.dtype))
+
     def copy(self, deep=False):
         data = self._data
         if deep:
