@@ -5,6 +5,7 @@ pint-pandas Changelog
 0.8.1 (unreleased)
 --------------------
 
+- Support `Series.interpolate` on PintArrays while preserving units #112
 - Fix `Pandas4Warning` about the deprecated `copy` keyword in `DataFrame.pint.dequantify` #311
 - Fix numpy `DeprecationWarning` about the `copy` keyword when constructing a `PintArray` from a `Quantity`
 - Arithmetic results now promote the subdtype as pandas does for the unitless operation, eg `float64` + `Float64` gives `Float64` #316
