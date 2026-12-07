@@ -120,7 +120,15 @@ The units are harder to read than they need be, so lets change pint's `default f
     pint_pandas.PintType.ureg.formatter.default_format = "P~"
     df_.pint.dequantify()
 
-or the entire table's units
+To convert every compatible column to the same unit, call ``to`` on the
+DataFrame. For example, this converts all power columns to kilowatts while
+preserving the units of columns such as flow rate and torque.
+
+.. ipython:: python
+
+    df_.pint.to("kW").pint.dequantify()
+
+To express the entire table in base units:
 
 .. ipython:: python
 

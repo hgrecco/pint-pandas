@@ -27,6 +27,27 @@ def data():
 
 
 class TestUserInterface(object):
+    @pytest.mark.parametrize("unit", ["cm", ureg.cm])
+    def test_dataframe_to(self, unit):
+        df = pd.DataFrame(
+            {
+                "height": pd.array([1, 2], dtype="pint[m]"),
+                "width": pd.array([20, 30], dtype="pint[mm]"),
+                "duration": pd.array([3, 4], dtype="pint[s]"),
+                "label": ["a", "b"],
+            },
+            index=[10, 20],
+        )
+        expected = df.copy()
+        expected["height"] = pd.array([100, 200], dtype="pint[cm]")
+        expected["width"] = pd.array([2, 3], dtype="pint[cm]")
+        # Column labels need not be unique.
+        df.columns = expected.columns = ["length", "length", "time", "label"]
+        original = df.copy()
+
+        pd.testing.assert_frame_equal(df.pint.to(unit), expected)
+        pd.testing.assert_frame_equal(df, original)
+
     def test_get_underlying_data(self, data):
         ser = pd.Series(data)
         # this first test creates an array of bool (which is desired, eg for indexing)

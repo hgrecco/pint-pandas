@@ -1430,6 +1430,14 @@ class PintDataFrameAccessor(object):
             df_new.columns = df_new.columns.get_level_values(0)
         return df_new
 
+    def to(self, unit):
+        """Return a frame with compatible Pint columns converted to the given unit."""
+        result = self._obj.copy()
+        for i, dtype in enumerate(self._obj.dtypes):
+            if isinstance(dtype, PintType) and dtype.units.is_compatible_with(unit):
+                result.isetitem(i, self._obj.iloc[:, i].pint.to(unit))
+        return result
+
     def to_base_units(self):
         obj = self._obj
         df = self._obj
