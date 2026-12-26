@@ -328,8 +328,8 @@ class PintArray(ExtensionArray, ExtensionScalarOpsMixin):
         Array of physical quantity values to be created.
     dtype : PintType, str, or pint.Unit
         Units of the physical quantity to be created. (Default value = None)
-        When values is a pint.Quantity, passing None as the dtype will use
-        the units from the pint.Quantity.
+        A pint.Quantity or PintArray is converted to the requested units.
+        Passing None keeps its original units.
     copy: bool
         Whether to copy the values.
     Returns
@@ -343,6 +343,13 @@ class PintArray(ExtensionArray, ExtensionScalarOpsMixin):
     _HANDLED_TYPES = (np.ndarray, numbers.Number, _Quantity)
 
     def __init__(self, values, dtype=None, copy=False):
+        if isinstance(values, PintArray):
+            if dtype is None:
+                dtype = values.dtype
+            # Keep the backing array for matching units, otherwise let Pint convert.
+            units = PintType(dtype).units
+            values = values.data if values.units == units else values.quantity
+
         # infer subdtype from values if not given in dtype
         if (isinstance(dtype, str) and dtype.count("[") <= 1) or isinstance(
             dtype, _Unit
@@ -353,13 +360,10 @@ class PintArray(ExtensionArray, ExtensionScalarOpsMixin):
             values = pd.array(values, copy=copy)
             dtype = PintType(units=_dtype.units, subdtype=values.dtype)
         # infer units and subdtype from values if no dtype given
-        if dtype is None:
-            if isinstance(values, _Quantity):
-                units = values.units
-                values = pd.array(values.magnitude, copy=copy)
-                dtype = PintType(units=units, subdtype=values.dtype)
-            elif isinstance(values, PintArray):
-                dtype = values._dtype
+        if dtype is None and isinstance(values, _Quantity):
+            units = values.units
+            values = pd.array(values.magnitude, copy=copy)
+            dtype = PintType(units=units, subdtype=values.dtype)
 
         if dtype is None:
             raise NotImplementedError
@@ -371,8 +375,6 @@ class PintArray(ExtensionArray, ExtensionScalarOpsMixin):
         # convert units if unit aware values
         if isinstance(values, _Quantity):
             values = values.to(dtype.units).magnitude
-        elif isinstance(values, PintArray):
-            values = values._data
 
         # convert subdtype
         if not isinstance(values, ExtensionArray) or not values.dtype == dtype:
