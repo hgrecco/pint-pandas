@@ -12,6 +12,7 @@ from pandas.tests.extension.conftest import (
     groupby_apply_op,  # noqa: F401
     use_numpy,  # noqa: F401
 )
+from pint.errors import DimensionalityError
 from pint.testsuite import QuantityTestCase, helpers
 
 from pint_pandas import PintArray, PintType
@@ -55,6 +56,27 @@ class TestUserInterface(object):
 
         for col in df.columns:
             assert all(df[col] == df.length)
+
+    @pytest.mark.parametrize(
+        "dtype", [PintType("m"), "pint[m][Float64]", "pint[m]", ureg.m]
+    )
+    def test_initialise_from_pint_array(self, dtype):
+        lengths = PintArray([100, 250, None], dtype="pint[cm][Int64]")
+        result = PintArray(lengths, dtype=dtype)
+        expected = PintArray([1.0, 2.5, None], dtype="pint[m][Float64]")
+        pd.testing.assert_extension_array_equal(result, expected)
+
+    @pytest.mark.parametrize("dtype", [None, "pint[cm]"])
+    def test_initialise_from_pint_array_same_units(self, dtype):
+        lengths = PintArray([100, None], dtype="pint[cm][Int64]")
+        pd.testing.assert_extension_array_equal(
+            PintArray(lengths, dtype=dtype), lengths
+        )
+
+    def test_initialise_from_pint_array_incompatible_units(self):
+        lengths = PintArray([100, 250], dtype="pint[cm]")
+        with pytest.raises(DimensionalityError):
+            PintArray(lengths, dtype=PintType("s"))
 
     def test_df_operations(self):
         # simply a copy of what's in the notebook
