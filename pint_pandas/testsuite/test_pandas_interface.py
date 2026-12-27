@@ -405,6 +405,46 @@ class TestSeriesAccessors(object):
         s = pd.Series(data)
         assert all(getattr(s.pint, attr)(*args) == getattr(data.quantity, attr)(*args))
 
+    @pytest.mark.parametrize(
+        "subdtype, expected_dtype, values, seconds",
+        [
+            ("int64", "float64", [250, 1250], [0.25, 1.25]),
+            ("Int64", "Float64", [250, None], [0.25, None]),
+        ],
+    )
+    def test_series_convert_integer_units(
+        self, subdtype, expected_dtype, values, seconds
+    ):
+        ser = pd.Series(
+            values, dtype=f"pint[ms][{subdtype}]", index=[2, 4], name="elapsed"
+        )
+        expected = pd.Series(
+            seconds,
+            dtype=f"pint[s][{expected_dtype}]",
+            index=ser.index,
+            name=ser.name,
+        )
+        pd.testing.assert_series_equal(ser.pint.to("s"), expected)
+        pd.testing.assert_series_equal(ser.pint.to_base_units(), expected)
+        pd.testing.assert_series_equal(ser.pint.to("ms"), ser)
+
+    def test_series_convert_small_integer(self):
+        ser = pd.Series([2, 3], dtype="pint[m][uint8]")
+        result = ser.pint.to("cm")
+        np.testing.assert_array_equal(result.array.numpy_data, [200, 300])
+
+    @pytest.mark.parametrize("subdtype", ["uint8", "UInt8"])
+    def test_series_convert_wider_integer(self, subdtype):
+        context = ureg.Context()
+        context.add_transformation(
+            "[time]",
+            "[length]",
+            lambda reg, t: t.astype("int64") * reg.Quantity(300, "m/s"),
+        )
+        ser = pd.Series([1, 2], dtype=f"pint[s][{subdtype}]")
+        result = ser.pint.to("m", context)
+        np.testing.assert_array_equal(result.array.numpy_data, [300, 600])
+
     def test_convert_object_dtype(self, data):
         ser = pd.Series(data)
         ser_obj = pd.Series(ser.values, dtype="object")

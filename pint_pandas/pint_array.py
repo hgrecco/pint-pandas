@@ -1542,9 +1542,20 @@ class DelegatedMethod(Delegated):
                 po.__init__(values, dtype=dtype)
             if self.to_series:
                 if isinstance(result, _Quantity):
-                    result = PintArray.from_1darray_quantity(
-                        result, object.__getattribute__(obj, "pintarray").dtype.subdtype
-                    )
+                    array = object.__getattribute__(obj, "pintarray")
+                    subdtype = array.dtype.subdtype
+                    if (
+                        subdtype.kind in "iu"
+                        and result.units != array.units
+                        and result.dtype != getattr(subdtype, "numpy_dtype", None)
+                    ):
+                        # Pint may return floats or wider integers. Keep NumPy
+                        # storage or let pandas infer the matching nullable dtype.
+                        if isinstance(subdtype, _NumpyEADtype):
+                            subdtype = result.dtype
+                        else:
+                            subdtype = None
+                    result = PintArray.from_1darray_quantity(result, subdtype)
                 result = Series(result, index, name=name)
             return result
 
