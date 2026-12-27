@@ -48,6 +48,8 @@ In the first two Series examples above, the data was converted to Float64.
 
 To avoid this conversion, specify the subdtype (dtype of the magnitudes) in the dtype ``"pint[m][Int64]"`` when constructing using a ``Series``. The default data dtype that pint-pandas converts to can be changed by modifying ``pint_pandas.pint_array.DEFAULT_SUBDTYPE``.
 
+Changing units can promote integer magnitudes to floats. For example, calling ``.pint.to("s")`` on a ``pint[ms][Int64]`` Series converts 250 ms to 0.25 s.
+
 ``PintArray`` infers the subdtype from the data passed into it when there is no subdtype specified in the dtype. It also accepts a pint ``Unit`` or unit string as the dtype.
 
 

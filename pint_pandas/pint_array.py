@@ -1542,9 +1542,19 @@ class DelegatedMethod(Delegated):
                 po.__init__(values, dtype=dtype)
             if self.to_series:
                 if isinstance(result, _Quantity):
-                    result = PintArray.from_1darray_quantity(
-                        result, object.__getattribute__(obj, "pintarray").dtype.subdtype
-                    )
+                    array = object.__getattribute__(obj, "pintarray")
+                    subdtype = array.dtype.subdtype
+                    if (
+                        subdtype.kind in "iu"
+                        and result.dtype.kind == "f"
+                        and result.units != array.units
+                    ):
+                        # Casting back to integers can truncate or overflow.
+                        if isinstance(subdtype, _NumpyEADtype):
+                            subdtype = result.dtype
+                        else:
+                            subdtype = ddtypemap.get(result.dtype, result.dtype)
+                    result = PintArray.from_1darray_quantity(result, subdtype)
                 result = Series(result, index, name=name)
             return result
 
