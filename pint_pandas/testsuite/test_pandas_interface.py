@@ -433,6 +433,18 @@ class TestSeriesAccessors(object):
         result = ser.pint.to("cm")
         np.testing.assert_array_equal(result.array.numpy_data, [200, 300])
 
+    @pytest.mark.parametrize("subdtype", ["uint8", "UInt8"])
+    def test_series_convert_wider_integer(self, subdtype):
+        context = ureg.Context()
+        context.add_transformation(
+            "[time]",
+            "[length]",
+            lambda reg, t: t.astype("int64") * reg.Quantity(300, "m/s"),
+        )
+        ser = pd.Series([1, 2], dtype=f"pint[s][{subdtype}]")
+        result = ser.pint.to("m", context)
+        np.testing.assert_array_equal(result.array.numpy_data, [300, 600])
+
     def test_convert_object_dtype(self, data):
         ser = pd.Series(data)
         ser_obj = pd.Series(ser.values, dtype="object")

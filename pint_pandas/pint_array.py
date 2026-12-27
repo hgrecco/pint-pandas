@@ -1546,14 +1546,15 @@ class DelegatedMethod(Delegated):
                     subdtype = array.dtype.subdtype
                     if (
                         subdtype.kind in "iu"
-                        and result.dtype.kind == "f"
                         and result.units != array.units
+                        and result.dtype != getattr(subdtype, "numpy_dtype", None)
                     ):
-                        # Casting back to integers can truncate or overflow.
+                        # Pint may return floats or wider integers. Keep NumPy
+                        # storage or let pandas infer the matching nullable dtype.
                         if isinstance(subdtype, _NumpyEADtype):
                             subdtype = result.dtype
                         else:
-                            subdtype = ddtypemap.get(result.dtype, result.dtype)
+                            subdtype = None
                     result = PintArray.from_1darray_quantity(result, subdtype)
                 result = Series(result, index, name=name)
             return result
